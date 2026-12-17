@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2fb84a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aurovet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>AUROVET — Gestão de Pets</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #2fb84a;
+    --green-dark: #1a6b2e;
+    --green-mid: #228a38;
+    --green-light: #e8f7ec;
+    --green-pale: #f2fbf4;
+    --white: #ffffff;
+    --gray-500: #888;
+    --text: #1a3320;
+    --shadow: 0 2px 12px rgba(47,184,74,.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', sans-serif; background: var(--green-pale); color: var(--text); font-size: 14px; }
+
+  .sidebar { position: fixed; top: 0; left: 0; width: 230px; height: 100vh; background: var(--green-dark); display: flex; flex-direction: column; z-index: 100; box-shadow: 2px 0 16px rgba(0,0,0,.15); }
+  .sidebar-logo { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; gap: 12px; }
+  .sidebar-logo-icon { width: 42px; height: 42px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .sidebar-logo-text { font-size: 20px; font-weight: 800; color: var(--white); letter-spacing: 1px; }
+  .sidebar-logo-sub { font-size: 10px; color: rgba(255,255,255,.5); letter-spacing: 2px; text-transform: uppercase; margin-top: 1px; }
+  .sidebar-nav { padding: 16px 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; cursor: pointer; color: rgba(255,255,255,.6); font-size: 13px; font-weight: 600; transition: all .15s; }
+  .nav-item:hover { background: rgba(255,255,255,.1); color: var(--white); }
+  .nav-item.active { background: var(--green); color: var(--white); box-shadow: 0 2px 8px rgba(47,184,74,.4); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.1); }
+
+  .main { margin-left: 230px; padding: 32px; min-height: 100vh; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+  .page-title { font-size: 22px; font-weight: 800; color: var(--green-dark); }
+  .page-subtitle { font-size: 13px; color: var(--gray-500); margin-top: 2px; font-weight: 500; }
+
+  /* File status bar */
+  .filebar { display: flex; align-items: center; gap: 10px; background: var(--white); border: 1.5px solid var(--green-light); border-radius: 12px; padding: 10px 16px; margin-bottom: 20px; flex-wrap: wrap; box-shadow: var(--shadow); }
+  .filebar-status { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--gray-500); flex: 1; }
+  .filebar-dot { width: 8px; height: 8px; border-radius: 50%; background: #d97706; flex-shrink: 0; }
+  .filebar-dot.connected { background: var(--green); }
+  .filebar-actions { display: flex; gap: 8px; }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .metric { background: var(--white); border-radius: 14px; padding: 18px 20px; border: 1.5px solid var(--green-light); box-shadow: var(--shadow); }
+  .metric-label { font-size: 12px; color: var(--gray-500); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  .metric-value { font-size: 28px; font-weight: 800; color: var(--green-dark); }
+  .metric-value.warn { color: #d97706; }
+  .metric-value.danger { color: #dc2626; }
+
+  .card { background: var(--white); border-radius: 14px; border: 1.5px solid var(--green-light); overflow: hidden; box-shadow: var(--shadow); }
+  .card-header { padding: 14px 20px; border-bottom: 1.5px solid var(--green-light); display: flex; align-items: center; justify-content: space-between; background: var(--green-pale); }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--green-dark); }
+  .card-body { padding: 0; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--green-dark); background: var(--green-pale); border-bottom: 1.5px solid var(--green-light); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--green-light); font-size: 13px; vertical-align: middle; font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--green-pale); }
+
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .badge-green { background: #dcfce7; color: #15803d; }
+  .badge-amber { background: #fef3c7; color: #b45309; }
+  .badge-red { background: #fee2e2; color: #b91c1c; }
+  .badge-gray { background: #f0f0f0; color: #555; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: all .15s; font-family: 'Nunito', sans-serif; white-space: nowrap; }
+  .btn-primary { background: var(--green); color: var(--white); box-shadow: 0 2px 8px rgba(47,184,74,.3); }
+  .btn-primary:hover { background: var(--green-mid); transform: translateY(-1px); }
+  .btn-ghost { background: none; border: 1.5px solid var(--green-light); color: var(--green-dark); }
+  .btn-ghost:hover { background: var(--green-light); border-color: var(--green); }
+  .btn-danger { background: #fee2e2; color: #b91c1c; }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 700; color: var(--green-dark); text-transform: uppercase; letter-spacing: .3px; }
+  input, select, textarea { padding: 10px 12px; border: 2px solid var(--green-light); border-radius: 10px; font-size: 13px; font-family: 'Nunito', sans-serif; font-weight: 500; color: var(--text); background: var(--green-pale); outline: none; transition: all .15s; width: 100%; }
+  input:focus, select:focus, textarea:focus { border-color: var(--green); background: var(--white); box-shadow: 0 0 0 3px rgba(47,184,74,.12); }
+  textarea { resize: vertical; min-height: 72px; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: 20px; padding: 28px; width: 560px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .modal-title { font-size: 17px; font-weight: 800; color: var(--green-dark); }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--gray-500); }
+  .modal-footer { margin-top: 24px; display: flex; gap: 10px; justify-content: flex-end; }
+
+  .drawer { position: fixed; top: 0; right: -480px; width: 460px; height: 100vh; background: var(--white); border-left: 2px solid var(--green-light); z-index: 150; padding: 28px; overflow-y: auto; transition: right .25s; box-shadow: -4px 0 24px rgba(0,0,0,.1); }
+  .drawer.open { right: 0; }
+  .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.2); z-index: 140; display: none; }
+  .drawer-overlay.open { display: block; }
+  .pet-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: var(--white); flex-shrink: 0; }
+  .info-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--green-light); font-size: 13px; gap: 12px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { color: var(--gray-500); font-weight: 600; flex-shrink: 0; }
+  .info-value { font-weight: 700; text-align: right; color: var(--green-dark); }
+  .section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--green); margin: 20px 0 10px; }
+
+  .alert-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--green-light); }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .loading { text-align: center; padding: 48px; color: var(--gray-500); font-size: 13px; font-weight: 600; }
+  .empty { text-align: center; padding: 48px; color: var(--gray-500); font-size: 13px; font-weight: 600; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--green-dark); color: var(--white); padding: 12px 20px; border-radius: 12px; font-size: 13px; font-weight: 700; z-index: 999; opacity: 0; transform: translateY(10px); transition: all .2s; box-shadow: 0 4px 16px rgba(0,0,0,.2); max-width: 320px; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .view { display: none; }
+  .view.active { display: block; }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">🐾</div>
+    <div>
+      <div class="sidebar-logo-text">AUROVET</div>
+      <div class="sidebar-logo-sub">Gestão de pets</div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" onclick="showView('dashboard')" id="nav-dashboard"><span class="nav-icon">◈</span> Dashboard</div>
+    <div class="nav-item" onclick="showView('pets')" id="nav-pets"><span class="nav-icon">🐾</span> Pets</div>
+    <div class="nav-item" onclick="showView('servicos')" id="nav-servicos"><span class="nav-icon">✂</span> Serviços</div>
+    <div class="nav-item" onclick="showView('alertas')" id="nav-alertas"><span class="nav-icon">⚠</span> Alertas</div>
+  </div>
+  <div class="sidebar-footer">
+    <div style="font-size:11px;color:rgba(255,255,255,.3);font-weight:600;letter-spacing:.5px;">AUROVET © 2026</div>
+  </div>
+</nav>
+
+<main class="main">
+
+  <div class="filebar">
+    <div class="filebar-status">
+      <div class="filebar-dot" id="file-dot"></div>
+      <span id="file-status-text">Carregando...</span>
+    </div>
+    <div class="filebar-actions">
+      <button class="btn btn-ghost btn-sm" onclick="conectarArquivo()" id="btn-conectar">📁 Conectar arquivo</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportarBackup()">⬇ Exportar backup</button>
+      <label class="btn btn-ghost btn-sm" style="margin:0;cursor:pointer;">
+        ⬆ Importar backup
+        <input type="file" accept=".json" onchange="importarBackup(event)" style="display:none;">
+      </label>
+    </div>
+  </div>
+
+  <div class="view active" id="view-dashboard">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Dashboard</div>
+        <div class="page-subtitle" id="dash-data"></div>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('novo-pet')">+ Novo pet</button>
+    </div>
+    <div class="metrics" id="dash-metrics"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Últimos serviços</span></div>
+        <div class="card-body" id="dash-ultimos-servicos"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Alertas pendentes</span></div>
+        <div class="card-body" id="dash-alertas"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header"><span class="card-title">🎂 Aniversários próximos</span></div>
+      <div class="card-body" id="dash-aniversarios"></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-pets">
+    <div class="page-header">
+      <div><div class="page-title">Pets cadastrados</div><div class="page-subtitle" id="pets-count"></div></div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="search-pet" placeholder="Buscar pet ou tutor..." style="width:220px;" oninput="filtrarPets()">
+        <button class="btn btn-primary" onclick="openModal('novo-pet')">+ Novo pet</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <table><thead><tr><th>Pet</th><th>Raça</th><th>Idade</th><th>Tutor</th><th>Contato</th><th>Tosa</th><th>Banho</th><th>Hidratação</th><th>Ações</th></tr></thead>
+        <tbody id="pets-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-servicos">
+    <div class="page-header">
+      <div><div class="page-title">Histórico de serviços</div><div class="page-subtitle" id="servicos-count"></div></div>
+      <button class="btn btn-primary" onclick="openModal('novo-servico')">+ Registrar serviço</button>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <table><thead><tr><th>Pet</th><th>Serviço</th><th>Data</th><th>Valor</th><th>Tutor</th></tr></thead>
+        <tbody id="servicos-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-alertas">
+    <div class="page-header"><div><div class="page-title">Alertas</div><div class="page-subtitle">Pets que precisam de atenção</div></div></div>
+    <div class="card"><div class="card-body" id="alertas-lista"></div></div>
+  </div>
+
+</main>
+
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+    <span style="font-size:16px;font-weight:800;color:var(--green-dark);">Ficha do pet</span>
+    <button style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--gray-500);" onclick="closeDrawer()">✕</button>
+  </div>
+  <div id="drawer-content"></div>
+</div>
+
+<div class="modal-overlay" id="modal-novo-pet">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="pet-modal-title">🐾 Cadastrar novo pet</span><button class="modal-close" onclick="closeModal('novo-pet')">✕</button></div>
+    <input type="hidden" id="np-id">
+    <div class="form-grid">
+      <div class="form-group"><label>Nome do pet *</label><input id="np-nome" placeholder="Ex: Thor"></div>
+      <div class="form-group"><label>Espécie *</label><select id="np-especie"><option value="">Selecione</option><option>Cachorro</option><option>Gato</option></select></div>
+      <div class="form-group"><label>Raça</label><input id="np-raca" placeholder="Ex: Golden Retriever"></div>
+      <div class="form-group"><label>Data de nascimento</label><input type="date" id="np-nascimento"></div>
+      <div class="form-group"><label>Cor da pelagem</label><input id="np-cor" placeholder="Ex: Dourado"></div>
+      <div class="form-group"><label>Porte</label><select id="np-porte"><option value="">Selecione</option><option>Pequeno</option><option>Médio</option><option>Grande</option></select></div>
+      <div class="form-group"><label>Nome do tutor *</label><input id="np-tutor" placeholder="Ex: João Silva"></div>
+      <div class="form-group"><label>Telefone *</label><input id="np-tel" placeholder="Ex: 21999999999"></div>
+      <div class="form-group full"><label>Endereço do tutor</label><input id="np-endereco" placeholder="Rua, número, complemento, bairro, cidade"></div>
+      <div class="form-group full"><label>Observações</label><textarea id="np-obs" placeholder="Alergias, temperamento..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('novo-pet')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarPet()" id="np-save-btn">Salvar pet</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-novo-servico">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">✂ Registrar serviço</span><button class="modal-close" onclick="closeModal('novo-servico')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Pet *</label><select id="ns-pet"><option value="">Selecione o pet</option></select></div>
+      <div class="form-group"><label>Serviço *</label><select id="ns-servico"><option value="">Selecione</option><option>Banho</option><option>Tosa</option><option>Hidratação</option><option>Banho e Tosa</option><option>Banho e Hidratação</option><option>Banho, Tosa e Hidratação</option></select></div>
+      <div class="form-group"><label>Data *</label><input type="date" id="ns-data"></div>
+      <div class="form-group"><label>Valor (R$) *</label><input type="number" id="ns-valor" placeholder="0,00" step="0.01"></div>
+      <div class="form-group full"><label>Observações</label><textarea id="ns-obs" placeholder="Produto usado, intercorrências..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('novo-servico')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarServico()">Salvar serviço</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// Armazenamento local — sem nuvem, sem servidor.
+// Os dados ficam salvos no navegador (automático) e, se você
+// conectar um arquivo, também são salvos nesse arquivo .json
+// no seu computador a cada alteração.
+// ============================================================
+
+let PETS = [];
+let SERVICOS = [];
+let fileHandle = null; // referência ao arquivo conectado (File System Access API)
+
+const LS_KEY = 'aurovet_dados_v1';
+const supportsFS = 'showSaveFilePicker' in window;
+
+function gerarId() {
+  return Date.now() + '_' + Math.floor(Math.random() * 10000);
+}
+
+// ---------- Persistência local (automática, sempre ativa) ----------
+function salvarLocalStorage() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({ pets: PETS, servicos: SERVICOS }));
+  } catch(e) { console.error('Erro ao salvar no navegador', e); }
+}
+
+function carregarLocalStorage() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      PETS = data.pets || [];
+      SERVICOS = data.servicos || [];
+    }
+  } catch(e) { PETS = []; SERVICOS = []; }
+}
+
+// ---------- Persistência em arquivo real (opcional) ----------
+async function conectarArquivo() {
+  if (!supportsFS) {
+    toast('Seu navegador não suporta essa função. Use Exportar/Importar backup.', true);
+    return;
+  }
+  try {
+    const escolha = confirm('Clique OK para ABRIR um arquivo de dados já existente, ou Cancelar para CRIAR um novo arquivo.');
+    if (escolha) {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: 'Dados Aurovet', accept: { 'application/json': ['.json'] } }]
+      });
+      fileHandle = handle;
+      const file = await fileHandle.getFile();
+      const text = await file.text();
+      const data = JSON.parse(text);
+      PETS = data.pets || [];
+      SERVICOS = data.servicos || [];
+      salvarLocalStorage();
+    } else {
+      fileHandle = await window.showSaveFilePicker({
+        suggestedName: 'aurovet_dados.json',
+        types: [{ description: 'Dados Aurovet', accept: { 'application/json': ['.json'] } }]
+      });
+      await escreverNoArquivo();
+    }
+    atualizarStatusArquivo();
+    calcularDiasServicos();
+    renderTudo();
+    toast('Arquivo conectado! Os dados serão salvos automaticamente nele.');
+  } catch(e) {
+    if (e.name !== 'AbortError') toast('Não foi possível conectar o arquivo.', true);
+  }
+}
+
+async function escreverNoArquivo() {
+  if (!fileHandle) return;
+  try {
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify({ pets: PETS, servicos: SERVICOS }, null, 2));
+    await writable.close();
+  } catch(e) { console.error('Erro ao escrever no arquivo', e); }
+}
+
+function atualizarStatusArquivo() {
+  const dot = document.getElementById('file-dot');
+  const txt = document.getElementById('file-status-text');
+  const btn = document.getElementById('btn-conectar');
+  if (fileHandle) {
+    dot.classList.add('connected');
+    txt.textContent = `Salvando em: ${fileHandle.name}`;
+    btn.textContent = '📁 Trocar arquivo';
+  } else if (!supportsFS) {
+    dot.classList.remove('connected');
+    txt.textContent = 'Dados salvos no navegador · use Exportar para gerar um arquivo';
+    btn.style.display = 'none';
+  } else {
+    dot.classList.remove('connected');
+    txt.textContent = 'Dados salvos apenas no navegador (sem arquivo conectado)';
+  }
+}
+
+// ---------- Backup manual (funciona em qualquer navegador) ----------
+function exportarBackup() {
+  const data = JSON.stringify({ pets: PETS, servicos: SERVICOS }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dataStr = new Date().toISOString().split('T')[0];
+  a.href = url;
+  a.download = `aurovet_backup_${dataStr}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Backup baixado com sucesso!');
+}
+
+function importarBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!confirm('Isso vai substituir os dados atuais pelos dados do arquivo selecionado. Continuar?')) return;
+      PETS = data.pets || [];
+      SERVICOS = data.servicos || [];
+      salvarTudo();
+      calcularDiasServicos();
+      renderTudo();
+      toast('Dados importados com sucesso!');
+    } catch(err) {
+      toast('Arquivo inválido.', true);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// Salva em todos os lugares disponíveis (localStorage sempre + arquivo se conectado)
+async function salvarTudo() {
+  salvarLocalStorage();
+  if (fileHandle) await escreverNoArquivo();
+}
+
+function renderTudo() {
+  populatePetSelect();
+  renderPets();
+  renderServicos();
+  renderDashboard();
+}
+
+// ---------- Inicialização ----------
+function init() {
+  carregarLocalStorage();
+  atualizarStatusArquivo();
+  document.getElementById('dash-data').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+  document.getElementById('ns-data').value = new Date().toISOString().split('T')[0];
+  calcularDiasServicos();
+  renderTudo();
+}
+
+// ---------- Cálculo de dias desde o último serviço ----------
+function diasDesde(dataStr) {
+  if (!dataStr) return null;
+  const hoje = new Date();
+  const data = new Date(dataStr + 'T12:00:00');
+  return Math.floor((hoje - data) / 86400000);
+}
+
+// ---------- Idade e aniversário a partir da data de nascimento ----------
+function calcularIdadeDetalhada(dataNascStr) {
+  if (!dataNascStr) return null;
+  const nasc = new Date(dataNascStr + 'T12:00:00');
+  const hoje = new Date();
+  let anos = hoje.getFullYear() - nasc.getFullYear();
+  let meses = hoje.getMonth() - nasc.getMonth();
+  if (hoje.getDate() < nasc.getDate()) meses--;
+  if (meses < 0) { anos--; meses += 12; }
+  return { anos, meses };
+}
+
+function formatarIdade(info) {
+  if (!info) return '—';
+  const { anos, meses } = info;
+  if (anos <= 0 && meses <= 0) return 'Recém-nascido';
+  const partes = [];
+  if (anos > 0) partes.push(`${anos} ano${anos > 1 ? 's' : ''}`);
+  if (meses > 0) partes.push(`${meses} ${meses > 1 ? 'meses' : 'mês'}`);
+  return partes.join(' e ');
+}
+
+// Retorna quantos dias faltam para o próximo aniversário (0 = é hoje)
+function diasParaAniversario(dataNascStr) {
+  if (!dataNascStr) return null;
+  const nasc = new Date(dataNascStr + 'T12:00:00');
+  const hoje = new Date();
+  hoje.setHours(0,0,0,0);
+  let proximo = new Date(hoje.getFullYear(), nasc.getMonth(), nasc.getDate());
+  proximo.setHours(0,0,0,0);
+  if (proximo < hoje) proximo.setFullYear(hoje.getFullYear() + 1);
+  return Math.round((proximo - hoje) / 86400000);
+}
+
+function calcularIdades() {
+  PETS.forEach(p => {
+    p._idadeInfo = calcularIdadeDetalhada(p.data_nascimento);
+    p._diasAniversario = diasParaAniversario(p.data_nascimento);
+  });
+}
+
+function idadeBadge(p) {
+  const idadeTxt = formatarIdade(p._idadeInfo);
+  if (p._diasAniversario === 0) return `${idadeTxt} <span class="badge badge-amber">🎉 Hoje!</span>`;
+  if (p._diasAniversario !== null && p._diasAniversario <= 7) return `${idadeTxt} <span class="badge badge-green">🎂 em ${p._diasAniversario}d</span>`;
+  return idadeTxt;
+}
+
+function migrarVinculos() {
+  PETS.forEach(p => { if (!p.id) p.id = gerarId(); });
+  SERVICOS.forEach(s => {
+    if (s.pet_id && PETS.some(p => String(p.id) === String(s.pet_id))) return;
+    const m = PETS.filter(p => p.nome === s.nome_pet && (p.telefone_tutor || '') === (s.telefone_tutor || ''));
+    if (m.length) s.pet_id = m[0].id;
+  });
+}
+function servicosDoPet(p) {
+  return SERVICOS.filter(s => String(s.pet_id) === String(p.id));
+}
+
+function calcularDiasServicos() {
+  migrarVinculos();
+  calcularIdades();
+  PETS.forEach(p => {
+    const servsDoPet = servicosDoPet(p);
+    const ultimoServico = (tipo) => {
+      const matches = servsDoPet.filter(s => (s.servico || '').toLowerCase().includes(tipo));
+      if (!matches.length) return null;
+      return matches.reduce((a, b) => new Date(a.data) > new Date(b.data) ? a : b).data;
+    };
+    p._dataTosa = ultimoServico('tosa');
+    p._dataBanho = ultimoServico('banho');
+    p._dataHid = ultimoServico('hidrata');
+    p._diasTosa = diasDesde(p._dataTosa);
+    p._diasBanho = diasDesde(p._dataBanho);
+    p._diasHid = diasDesde(p._dataHid);
+  });
+}
+
+function badgeDias(dias, limiteOk, limiteAtencao) {
+  if (dias === null) return '<span class="badge badge-gray">Sem registro</span>';
+  if (dias <= limiteOk) return `<span class="badge badge-green">Em dia (${dias}d)</span>`;
+  if (dias <= limiteAtencao) return `<span class="badge badge-amber">${dias} dias</span>`;
+  return `<span class="badge badge-red">${dias} dias</span>`;
+}
+
+// ---------- Renderização ----------
+function renderDashboard() {
+  const alertas = PETS.filter(p => (p._diasTosa !== null && p._diasTosa > 45) || (p._diasHid !== null && p._diasHid > 35) || (p._diasBanho !== null && p._diasBanho > 45));
+  const aniversariantes = PETS.filter(p => p._diasAniversario !== null && p._diasAniversario <= 7);
+
+  document.getElementById('dash-metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Pets cadastrados</div><div class="metric-value">${PETS.length}</div></div>
+    <div class="metric"><div class="metric-label">Serviços registrados</div><div class="metric-value">${SERVICOS.length}</div></div>
+    <div class="metric"><div class="metric-label">Precisam de tosa/banho</div><div class="metric-value warn">${PETS.filter(p => (p._diasTosa!==null&&p._diasTosa>30)||(p._diasBanho!==null&&p._diasBanho>30)).length}</div></div>
+    <div class="metric"><div class="metric-label">Precisam de hidratação</div><div class="metric-value danger">${PETS.filter(p=>p._diasHid!==null&&p._diasHid>21).length}</div></div>
+    <div class="metric"><div class="metric-label">Aniversários (7 dias)</div><div class="metric-value" style="color:#2fb84a">🎂 ${aniversariantes.length}</div></div>
+  `;
+
+  const ultimos = [...SERVICOS].sort((a,b)=> new Date(b.data) - new Date(a.data)).slice(0, 5);
+  document.getElementById('dash-ultimos-servicos').innerHTML = ultimos.length ? `
+    <table><thead><tr><th>Pet</th><th>Serviço</th><th>Data</th><th>Valor</th></tr></thead><tbody>
+    ${ultimos.map(s=>`<tr><td><strong>${s.nome_pet}</strong>${s.nome_tutor?`<div style="font-size:11px;color:var(--gray-500)">${s.nome_tutor}</div>`:''}</td><td>${s.servico}</td><td>${formatDate(s.data)}</td><td style="font-weight:700;color:var(--green-dark)">R$ ${parseFloat(s.valor||0).toFixed(2)}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="empty">Nenhum serviço ainda</div>';
+
+  document.getElementById('dash-alertas').innerHTML = alertas.length ? alertas.slice(0,6).map(p => {
+    const msgs = [];
+    if (p._diasTosa !== null && p._diasTosa > 30) msgs.push(`tosa: ${p._diasTosa}d`);
+    if (p._diasBanho !== null && p._diasBanho > 30) msgs.push(`banho: ${p._diasBanho}d`);
+    if (p._diasHid !== null && p._diasHid > 21) msgs.push(`hidrat: ${p._diasHid}d`);
+    const urgente = (p._diasTosa!==null&&p._diasTosa>60)||(p._diasHid!==null&&p._diasHid>50)||(p._diasBanho!==null&&p._diasBanho>60);
+    return `<div class="alert-item">
+      <div class="alert-dot" style="background:${urgente?'#dc2626':'#d97706'}"></div>
+      <div style="flex:1"><div style="font-weight:700;color:var(--green-dark)">${p.nome} <span style="font-weight:500;color:var(--gray-500)">— ${p.nome_tutor}</span></div>
+      <div style="color:var(--gray-500);font-size:12px">${msgs.join(' · ')}</div></div>
+      <span class="badge ${urgente?'badge-red':'badge-amber'}">${urgente?'Urgente':'Atenção'}</span>
+    </div>`;
+  }).join('') : '<div class="empty">Nenhum alerta 🎉</div>';
+
+  document.getElementById('dash-aniversarios').innerHTML = aniversariantes.length ? aniversariantes
+    .sort((a,b) => a._diasAniversario - b._diasAniversario)
+    .map(p => `<div class="alert-item">
+      <div class="alert-dot" style="background:${p._diasAniversario===0?'#2fb84a':'#d97706'}"></div>
+      <div style="flex:1"><div style="font-weight:700;color:var(--green-dark)">${p.nome} <span style="font-weight:500;color:var(--gray-500)">— ${p.nome_tutor}</span></div>
+      <div style="color:var(--gray-500);font-size:12px">Completa ${(p._idadeInfo?.anos||0)+1} ano(s) ${p._diasAniversario===0?'hoje!':'em '+p._diasAniversario+' dia(s)'}</div></div>
+      <span class="badge ${p._diasAniversario===0?'badge-green':'badge-amber'}">${p._diasAniversario===0?'🎉 Hoje':p._diasAniversario+'d'}</span>
+    </div>`).join('') : '<div class="empty">Nenhum aniversário nos próximos dias</div>';
+}
+
+let filteredPets = [];
+function renderPets(lista) {
+  filteredPets = lista || PETS;
+  document.getElementById('pets-count').textContent = `${filteredPets.length} pet(s) encontrado(s)`;
+  document.getElementById('pets-tbody').innerHTML = filteredPets.length ? filteredPets.map((p) => {
+    const idx = PETS.indexOf(p);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px;">
+        <div class="pet-avatar" style="width:32px;height:32px;font-size:13px;">${(p.nome||'?')[0]}</div>
+        <div><div style="font-weight:700">${p.nome}</div><div style="font-size:11px;color:var(--gray-500)">${p.especie||''}</div></div>
+      </div></td>
+      <td>${p.raca || '—'}</td>
+      <td>${idadeBadge(p)}</td>
+      <td>${p.nome_tutor || '—'}</td>
+      <td style="color:var(--gray-500)">${p.telefone_tutor || '—'}</td>
+      <td>${badgeDias(p._diasTosa, 30, 50)}</td>
+      <td>${badgeDias(p._diasBanho, 30, 50)}</td>
+      <td>${badgeDias(p._diasHid, 21, 35)}</td>
+      <td><div style="display:flex;gap:6px;">
+        <button class="btn btn-ghost btn-sm" onclick="verFicha(${idx})">Ficha</button>
+        <button class="btn btn-ghost btn-sm" onclick="prepServico('${p.id}')">+ Serviço</button>
+      </div></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="9" class="empty">Nenhum pet cadastrado ainda</td></tr>';
+}
+
+function renderServicos() {
+  const ordenados = [...SERVICOS].sort((a,b)=> new Date(b.data) - new Date(a.data));
+  document.getElementById('servicos-count').textContent = `${SERVICOS.length} serviço(s) registrado(s)`;
+  document.getElementById('servicos-tbody').innerHTML = ordenados.length ? ordenados.map(s => `
+    <tr><td><strong>${s.nome_pet}</strong></td><td>${s.servico}</td><td>${formatDate(s.data)}</td>
+    <td style="font-weight:700;color:var(--green-dark)">R$ ${parseFloat(s.valor||0).toFixed(2)}</td>
+    <td style="color:var(--gray-500)">${s.nome_tutor || '—'}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nenhum serviço ainda</td></tr>';
+}
+
+function renderAlertas() {
+  const alertas = PETS.filter(p => (p._diasTosa!==null&&p._diasTosa>30)||(p._diasBanho!==null&&p._diasBanho>30)||(p._diasHid!==null&&p._diasHid>21));
+  const aniversariantes = PETS.filter(p => p._diasAniversario !== null && p._diasAniversario <= 7);
+  let html = '';
+
+  if (aniversariantes.length) {
+    html += aniversariantes.sort((a,b) => a._diasAniversario - b._diasAniversario).map(p => `<div class="alert-item">
+      <div class="alert-dot" style="background:${p._diasAniversario===0?'#2fb84a':'#d97706'}"></div>
+      <div style="flex:1"><div style="font-weight:700;color:var(--green-dark)">${p.nome} <span style="font-weight:500;color:var(--gray-500)">— ${p.nome_tutor}</span></div>
+      <div style="color:var(--gray-500);font-size:12px">🎂 Completa ${(p._idadeInfo?.anos||0)+1} ano(s) ${p._diasAniversario===0?'hoje!':'em '+p._diasAniversario+' dia(s)'}</div></div>
+      <span class="badge ${p._diasAniversario===0?'badge-green':'badge-amber'}">${p._diasAniversario===0?'🎉 Hoje':p._diasAniversario+'d'}</span>
+    </div>`).join('');
+  }
+
+  if (alertas.length) {
+    html += alertas.map(p => {
+      const msgs = [];
+      if (p._diasTosa !== null && p._diasTosa > 30) msgs.push({txt:`Tosa há ${p._diasTosa} dias`, urgente:p._diasTosa>60});
+      if (p._diasBanho !== null && p._diasBanho > 30) msgs.push({txt:`Banho há ${p._diasBanho} dias`, urgente:p._diasBanho>60});
+      if (p._diasHid !== null && p._diasHid > 21) msgs.push({txt:`Hidratação há ${p._diasHid} dias`, urgente:p._diasHid>50});
+      return msgs.map(m => `<div class="alert-item">
+        <div class="alert-dot" style="background:${m.urgente?'#dc2626':'#d97706'}"></div>
+        <div style="flex:1"><div style="font-weight:700;color:var(--green-dark)">${p.nome} <span style="font-weight:500;color:var(--gray-500)">— ${p.nome_tutor}</span></div>
+        <div style="color:var(--gray-500);font-size:12px">${m.txt}</div></div>
+        <span class="badge ${m.urgente?'badge-red':'badge-amber'}">${m.urgente?'Urgente':'Atenção'}</span>
+      </div>`).join('');
+    }).join('');
+  }
+
+  document.getElementById('alertas-lista').innerHTML = html || '<div class="empty" style="padding:48px">Todos os pets estão em dia 🎉</div>';
+}
+
+function verFicha(i) {
+  const p = PETS[i];
+  const servs = servicosDoPet(p).sort((a,b)=>new Date(b.data)-new Date(a.data));
+  document.getElementById('drawer-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+      <div class="pet-avatar">${(p.nome||'?')[0]}</div>
+      <div>
+        <div style="font-size:18px;font-weight:800;color:var(--green-dark)">${p.nome}</div>
+        <div style="color:var(--gray-500);font-size:13px;font-weight:600">${p.especie||''} · ${p.raca||'—'} · ${p.porte||'—'}</div>
+      </div>
+    </div>
+    <div class="section-title">Dados do pet</div>
+    <div class="info-row"><span class="info-label">Idade</span><span class="info-value">${idadeBadge(p)}</span></div>
+    <div class="info-row"><span class="info-label">Nascimento</span><span class="info-value">${formatDate(p.data_nascimento)}</span></div>
+    <div class="info-row"><span class="info-label">Cor da pelagem</span><span class="info-value">${p.cor_pelagem||'—'}</span></div>
+    ${p.obs ? `<div class="info-row"><span class="info-label">Obs.</span><span class="info-value" style="max-width:200px;text-align:right">${p.obs}</span></div>` : ''}
+    <div class="section-title">Tutor</div>
+    <div class="info-row"><span class="info-label">Nome</span><span class="info-value">${p.nome_tutor||'—'}</span></div>
+    <div class="info-row"><span class="info-label">Telefone</span><span class="info-value">${p.telefone_tutor||'—'}</span></div>
+    <div class="info-row"><span class="info-label">Endereço</span><span class="info-value" style="max-width:220px;text-align:right">${p.endereco||'—'}</span></div>
+    <div class="section-title">Status dos serviços</div>
+    <div class="info-row"><span class="info-label">Tosa <span style="font-weight:400">${p._dataTosa?'('+formatDate(p._dataTosa)+')':''}</span></span>${badgeDias(p._diasTosa,30,50)}</div>
+    <div class="info-row"><span class="info-label">Banho <span style="font-weight:400">${p._dataBanho?'('+formatDate(p._dataBanho)+')':''}</span></span>${badgeDias(p._diasBanho,30,50)}</div>
+    <div class="info-row"><span class="info-label">Hidratação <span style="font-weight:400">${p._dataHid?'('+formatDate(p._dataHid)+')':''}</span></span>${badgeDias(p._diasHid,21,35)}</div>
+    <div class="section-title">Histórico de serviços (${servs.length})</div>
+    ${servs.length ? servs.map(s => `<div class="info-row">
+      <span class="info-label">${formatDate(s.data)}<br><span style="font-size:11px">${s.servico}</span></span>
+      <span class="info-value">R$ ${parseFloat(s.valor||0).toFixed(2)}</span>
+    </div>`).join('') : '<div style="color:var(--gray-500);font-size:13px;padding:8px 0;font-weight:600">Nenhum serviço registrado</div>'}
+    <div style="margin-top:20px;display:flex;gap:8px;flex-direction:column">
+      <button class="btn btn-primary" onclick="prepServico('${p.id}')">+ Registrar serviço</button>
+      <button class="btn btn-ghost" onclick="editarPet(${i})">Editar pet</button>
+      <button class="btn btn-danger" onclick="excluirPet(${i})">Excluir pet</button>
+    </div>
+  `;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('open');
+}
+
+function editarPet(i) {
+  const p = PETS[i];
+  document.getElementById('np-id').value = p.id;
+  document.getElementById('np-nome').value = p.nome || '';
+  document.getElementById('np-especie').value = p.especie || '';
+  document.getElementById('np-raca').value = p.raca || '';
+  document.getElementById('np-nascimento').value = p.data_nascimento || '';
+  document.getElementById('np-cor').value = p.cor_pelagem || '';
+  document.getElementById('np-porte').value = p.porte || '';
+  document.getElementById('np-tutor').value = p.nome_tutor || '';
+  document.getElementById('np-tel').value = p.telefone_tutor || '';
+  document.getElementById('np-endereco').value = p.endereco || '';
+  document.getElementById('np-obs').value = p.obs || '';
+  document.getElementById('pet-modal-title').textContent = '🐾 Editar pet';
+  document.getElementById('np-save-btn').textContent = 'Salvar alterações';
+  closeDrawer();
+  openModal('novo-pet');
+}
+
+async function excluirPet(i) {
+  const p = PETS[i];
+  if (!confirm(`Tem certeza que deseja excluir ${p.nome}? Essa ação não pode ser desfeita.`)) return;
+  PETS.splice(i, 1);
+  await salvarTudo();
+  calcularDiasServicos();
+  renderTudo();
+  closeDrawer();
+  toast(`${p.nome} foi excluído.`);
+}
+
+async function salvarPet() {
+  const id = document.getElementById('np-id').value;
+  const nome = document.getElementById('np-nome').value.trim();
+  const tutor = document.getElementById('np-tutor').value.trim();
+  const tel = document.getElementById('np-tel').value.trim();
+  if (!nome || !tutor || !tel) { toast('Preencha nome, tutor e telefone', true); return; }
+
+  const dadosPet = {
+    nome, especie: document.getElementById('np-especie').value,
+    raca: document.getElementById('np-raca').value,
+    data_nascimento: document.getElementById('np-nascimento').value,
+    cor_pelagem: document.getElementById('np-cor').value,
+    porte: document.getElementById('np-porte').value,
+    nome_tutor: tutor,
+    telefone_tutor: tel,
+    endereco: document.getElementById('np-endereco').value.trim(),
+    obs: document.getElementById('np-obs').value
+  };
+
+  if (id) {
+    const idx = PETS.findIndex(p => String(p.id) === String(id));
+    if (idx > -1) PETS[idx] = { ...PETS[idx], ...dadosPet };
+    SERVICOS.forEach(sv => { if (String(sv.pet_id) === String(id)) { sv.nome_pet = nome; sv.nome_tutor = tutor; sv.telefone_tutor = tel; } });
+    toast(`${nome} atualizado com sucesso!`);
+  } else {
+    dadosPet.id = gerarId();
+    PETS.push(dadosPet);
+    toast(`${nome} cadastrado com sucesso!`);
+  }
+
+  await salvarTudo();
+  calcularDiasServicos();
+  renderTudo();
+  closeModal('novo-pet');
+  limparFormPet();
+}
+
+function limparFormPet() {
+  document.getElementById('np-id').value = '';
+  ['np-nome','np-raca','np-nascimento','np-cor','np-tutor','np-tel','np-endereco','np-obs'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('np-especie').value = '';
+  document.getElementById('np-porte').value = '';
+  document.getElementById('pet-modal-title').textContent = '🐾 Cadastrar novo pet';
+  document.getElementById('np-save-btn').textContent = 'Salvar pet';
+}
+
+async function salvarServico() {
+  const petId = document.getElementById('ns-pet').value;
+  const servico = document.getElementById('ns-servico').value;
+  const data = document.getElementById('ns-data').value;
+  const valor = document.getElementById('ns-valor').value;
+  if (!petId || !servico || !data || !valor) { toast('Preencha todos os campos obrigatórios', true); return; }
+
+  const pet = PETS.find(p => String(p.id) === String(petId)) || {};
+  const petNome = pet.nome || '';
+  SERVICOS.push({
+    id: gerarId(), pet_id: pet.id, nome_pet: petNome, servico, data, valor,
+    obs: document.getElementById('ns-obs').value,
+    nome_tutor: pet.nome_tutor || '', telefone_tutor: pet.telefone_tutor || ''
+  });
+
+  await salvarTudo();
+  calcularDiasServicos();
+  renderTudo();
+  closeModal('novo-servico');
+  document.getElementById('ns-obs').value = '';
+  document.getElementById('ns-valor').value = '';
+  toast(`Serviço registrado para ${petNome}!`);
+}
+
+function filtrarPets() {
+  const q = document.getElementById('search-pet').value.toLowerCase();
+  renderPets(q ? PETS.filter(p => p.nome.toLowerCase().includes(q) || (p.nome_tutor||'').toLowerCase().includes(q) || (p.raca||'').toLowerCase().includes(q) || (p.telefone_tutor||'').includes(q) || (p.endereco||'').toLowerCase().includes(q)) : PETS);
+}
+
+function populatePetSelect() {
+  document.getElementById('ns-pet').innerHTML = '<option value="">Selecione o pet</option>' + PETS.map(p => `<option value="${p.id}">${p.nome} (${p.nome_tutor || ''}${p.telefone_tutor ? ' · ' + p.telefone_tutor : ''})</option>`).join('');
+}
+
+function prepServico(petId) {
+  closeDrawer();
+  populatePetSelect();
+  document.getElementById('ns-pet').value = petId;
+  openModal('novo-servico');
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  try { return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR'); } catch(e) { return d; }
+}
+
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  document.getElementById('nav-' + v).classList.add('active');
+  if (v === 'alertas') renderAlertas();
+  if (v === 'pets') { populatePetSelect(); renderPets(); }
+  if (v === 'servicos') renderServicos();
+}
+
+function openModal(id) {
+  if (id === 'novo-servico') populatePetSelect();
+  document.getElementById('modal-' + id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById('modal-' + id).classList.remove('open');
+  if (id === 'novo-pet') limparFormPet();
+}
+
+function toast(msg, err) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = err ? '#dc2626' : 'var(--green-dark)';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+document.querySelectorAll('.modal-overlay').forEach(el => el.addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('open');
+}));
+
+init();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
